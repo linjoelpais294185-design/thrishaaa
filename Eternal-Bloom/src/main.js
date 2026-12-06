@@ -21,8 +21,23 @@ let firstTouch = false;
 
 ui['opening-title'].textContent = config.openingMessage;
 ui.title.textContent = config.recipientName.trim() ? 'For You, ' + config.recipientName.trim() : config.title;
-ui.message.textContent = config.mainMessage;
-ui.closing.textContent = config.closingMessage;
+for (const text of config.mainMessage) {
+  const paragraph = document.createElement('p');
+  paragraph.textContent = text;
+  ui.message.append(paragraph);
+}
+const chance = document.createElement('span');
+chance.className = 'dedication-chance';
+chance.textContent = config.chanceMessage;
+ui.message.lastElementChild.append(' ', chance);
+
+for (const [index, text] of config.closingMessage.entries()) {
+  const paragraph = document.createElement('p');
+  paragraph.textContent = text;
+  if (index === 1) paragraph.className = 'dedication-proposal';
+  if (index === config.closingMessage.length - 1) paragraph.className = 'dedication-heartbeat';
+  ui.closing.append(paragraph);
+}
 if (config.senderName.trim()) {
   ui.signature.textContent = 'With love, ' + config.senderName.trim();
   ui.signature.hidden = false;

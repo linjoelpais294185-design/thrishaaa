@@ -18,11 +18,12 @@
       <button id="start" class="primary" type="button"><span aria-hidden="true">✦</span> Touch to Bloom</button>
     </section>
     <button id="skip" class="skip" type="button" hidden>Skip intro <span aria-hidden="true">»</span></button>
-    <section id="dedication" class="dedication" aria-labelledby="title" hidden>
+    <section id="dedication" class="dedication" aria-labelledby="title" tabindex="0" hidden>
       <div class="ornament" aria-hidden="true"><i></i>✧<i></i></div>
-      <h2 id="title" tabindex="-1">For You, My Love</h2>
-      <p id="message"></p>
-      <p id="closing"></p>
+      <h2 id="title" tabindex="-1"></h2>
+      <div id="message" class="dedication-message"></div>
+      <hr class="dedication-divider">
+      <div id="closing" class="dedication-closing"></div>
       <p id="signature" hidden></p>
     </section>
     <p id="hint" class="garden-hint" hidden>Touch a flower and watch the magic happen.</p>

@@ -2,9 +2,18 @@ export const config = {
   recipientName: '',
   senderName: '',
   openingMessage: 'Something special for you...',
-  title: 'For You, My Love',
-  mainMessage: 'If I could give you a flower for every time you made me smile, you would have an endless garden.',
-  closingMessage: 'These flowers will never fade, just like the way I feel about you.',
+  title: 'Flowers To my Girl trishhhhhh ❤️',
+  mainMessage: [
+    'Nik yan dada malpuna ishta apund or ishta apuji avu correct gothiji but nik dada like apundu pandh kend avu korra 100% try malpee.',
+    'ninna ottug thelipara, enjoy malpara, bulipara, jagala malpara, irritate malpara, movie thuvara, dance malpara'
+  ],
+  chanceMessage: 'onji chance korpana..........???????❤️❤️',
+  closingMessage: [
+    'E dialogue propose time alli helbeku antha plan ittu but nine sudden aglilla soo igaa adannu complete heluva anisthu.',
+    'soo this is the proposal ❤️',
+    'And one thing just online alli propose madidaa innu madalla antha thilkobeda offline alli kuda ondu small surprise idee.',
+    'Lovee u soooooooo muchhhhhhhhhhhhhh darlingggg ❤️❤️'
+  ],
   flowerCount: 3,
   colors: {
     background: '#03030D', crimson: '#78001C', scarlet: '#FF1744',

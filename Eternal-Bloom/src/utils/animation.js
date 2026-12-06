@@ -14,6 +14,7 @@ export class BloomSequence {
     this.scene.resetGarden();
     this.scene.intro = 0;
     this.scene.canvas.classList.remove('interactive');
+    dedication.scrollTop = 0;
     dedication.hidden = true;
     controls.hidden = true;
     skip.hidden = still;

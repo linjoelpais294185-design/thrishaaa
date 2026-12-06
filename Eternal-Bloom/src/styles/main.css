@@ -116,20 +116,58 @@ button:focus-visible, a:focus-visible { outline: 2px solid #f5adb8; outline-offs
   top: 50%;
   inset-inline-start: var(--safe-left);
   width: min(35%, 470px, calc(100% - var(--safe-left) - var(--safe-right)));
+  max-height: calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #99536c transparent;
+  padding: 8px 12px;
+  pointer-events: auto;
   translate: 0 -50%;
   text-shadow: 0 2px 14px #03030d;
 }
 .dedication h2 {
-  margin: 15px 0 22px;
-  color: #ffebe5;
-  font: 500 clamp(3.05rem, 5.9vw, 6.65rem)/.86 var(--serif);
-  letter-spacing: -.055em;
+  margin: 10px 0 16px;
+  color: #ffe5eb;
+  font: 600 clamp(2rem, 3.6vw, 4.1rem)/1 var(--serif);
+  letter-spacing: -.025em;
   overflow-wrap: anywhere;
+  text-shadow: 0 2px 14px #03030d, 0 0 19px #ffa5c064;
 }
 .dedication h2:focus { outline: none; }
+.dedication:focus-visible { outline: 1px solid var(--rose); outline-offset: 3px; }
 .dedication p { margin: 0; text-wrap: pretty; overflow-wrap: anywhere; }
-#message { max-width: 32ch; color: #f3cfd2; font: italic 500 clamp(1.3rem, 2.1vw, 2rem)/1.13 var(--serif); }
-#closing { margin-top: 19px; max-width: 33ch; color: #d1aebc; font-size: clamp(.67rem, 1vw, .81rem); line-height: 1.6; }
+.dedication-message { color: #f8d9df; font: 600 clamp(1.18rem, 1.65vw, 1.5rem)/1.3 var(--serif); }
+.dedication-closing { color: #efd3dc; font-size: clamp(.9rem, 1.1vw, 1rem); line-height: 1.55; }
+.dedication p + p { margin-top: .8em; }
+.dedication-chance { color: #ffd5e3; text-shadow: 0 0 12px #ff79aa80; }
+.dedication-divider {
+  width: min(72%, 260px);
+  height: 1px;
+  margin: 16px 0;
+  border: 0;
+  background: linear-gradient(90deg, transparent, #e88ba9, transparent);
+  filter: drop-shadow(0 0 4px #ef80a7b3);
+}
+.dedication .dedication-proposal {
+  color: #ffe0eb;
+  font: italic 600 1.32em/1.25 var(--serif);
+}
+.dedication-heartbeat { color: #ffd0e0; }
+@media (prefers-reduced-motion: no-preference) {
+  .dedication-message p { animation: dedication-fade .9s .35s ease-out both; }
+  .dedication-message p + p { animation-delay: .62s; }
+  .dedication-heartbeat { animation: dedication-heartbeat 3s 1s ease-in-out infinite; }
+}
+@keyframes dedication-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dedication-heartbeat {
+  0%, 24%, 100% { scale: 1; }
+  8% { scale: 1.025; }
+  16% { scale: 1.015; }
+}
 #signature { margin-top: 13px; color: var(--rose); font: italic 500 1.1rem/1.1 var(--serif); }
 
 .controls {
@@ -169,53 +207,49 @@ button:focus-visible, a:focus-visible { outline: 2px solid #f5adb8; outline-offs
   font-size: .79rem;
 }
 body:has(#fallback:not([hidden])) .dedication {
+  top: 50%;
+  bottom: auto;
   inset-inline: var(--safe-left) var(--safe-right);
   width: auto;
   max-width: 480px;
+  max-height: calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   margin-inline: auto;
   translate: 0 -50%;
   text-align: center;
 }
 body:has(#fallback:not([hidden])) .dedication .ornament { justify-content: center; }
-body:has(#fallback:not([hidden])) .dedication p { margin-inline: auto; }
+body:has(#fallback:not([hidden])) .dedication-divider { margin-inline: auto; }
 
 @media (max-aspect-ratio: 98/100) {
   .started .experience::before { background: linear-gradient(0deg, #03030d 1%, #03030dee 16%, #03030d15 40%, transparent 67%); }
   .dedication {
     top: auto;
-    bottom: max(79px, calc(env(safe-area-inset-bottom) + 66px));
+    bottom: max(82px, calc(env(safe-area-inset-bottom) + 66px));
     inset-inline: var(--safe-left) var(--safe-right);
     width: auto;
     max-width: 520px;
+    max-height: min(34dvh, calc(100dvh - 160px - env(safe-area-inset-bottom)));
     margin-inline: auto;
+    background: #080612ed;
+    border-radius: 12px;
     translate: none;
     text-align: center;
   }
   .dedication .ornament { justify-content: center; font-size: 15px; }
-  .dedication h2 { margin: 7px 0 9px; font-size: clamp(2.4rem, 8.8vw, 4.65rem); }
-  .dedication p { margin-inline: auto; }
-  #message { font-size: clamp(1.12rem, 4.6vw, 1.85rem); max-width: 35ch; }
-  #closing { margin-top: 10px; max-width: 39ch; }
+  .dedication h2 { margin: 7px 0 12px; font-size: clamp(1.75rem, 6.5vw, 3rem); }
+  .dedication-divider { margin-inline: auto; }
   #signature { margin-top: 7px; }
   .controls {
     inset-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
     justify-content: center;
   }
-  body:has(#fallback:not([hidden])) .dedication { top: 50%; bottom: auto; }
-}
-
-@media (max-height: 620px) and (max-aspect-ratio: 98/100) {
-  .dedication h2 { font-size: clamp(1.9rem, 8vw, 3rem); }
-  #message { font-size: clamp(1.02rem, 4.3vw, 1.3rem); }
-  #closing { margin-top: 7px; }
 }
 
 @media (max-height: 450px) and (min-aspect-ratio: 99/100) {
   .wordmark { top: max(10px, env(safe-area-inset-top)); }
-  .dedication h2 { font-size: clamp(2.1rem, 5.7vw, 3.8rem); margin: 6px 0 9px; }
+  .dedication { max-height: calc(100dvh - 105px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .dedication h2 { font-size: clamp(1.65rem, 3.6vw, 2.5rem); margin: 6px 0 9px; }
   .dedication .ornament { font-size: 15px; }
-  #message { font-size: clamp(1.05rem, 2.5vw, 1.42rem); }
-  #closing { margin-top: 9px; }
   .controls { bottom: max(9px, env(safe-area-inset-bottom)); }
 }
 
@@ -267,10 +301,8 @@ body:has(#fallback:not([hidden])) .dedication p { margin-inline: auto; }
   .controls button { width: 38px; height: 38px; }
 }
 
-@media (max-height: 620px) and (max-aspect-ratio: 98/100) {
-  .dedication h2 { font-size: clamp(1.9rem, 8vw, 3rem); }
-  #message { font-size: clamp(1.02rem, 4.3vw, 1.3rem); }
-  #closing { margin-top: 7px; }
+@media (max-width: 320px) and (max-aspect-ratio: 98/100) {
+  .dedication { bottom: max(115px, calc(env(safe-area-inset-bottom) + 98px)); }
 }
 
 @media (max-height: 450px) and (min-aspect-ratio: 99/100) {
