@@ -1,0 +1,177 @@
+import { gsap } from 'gsap';
+import { config } from './config.js';
+import { SceneManager } from './scene/SceneManager.js';
+import { BloomSequence } from './utils/animation.js';
+import './styles/main.css';
+
+const ids = ['garden', 'opening', 'opening-title', 'start', 'skip', 'dedication', 'title', 'message',
+  'closing', 'signature', 'controls', 'replay', 'sound', 'heart', 'fullscreen', 'fallback',
+  'hint', 'surprise', 'palette', 'butterflies', 'reset-camera'];
+const ui = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+const portrait = matchMedia('(max-aspect-ratio: 98/100)');
+const events = new AbortController();
+let scene;
+let sequence;
+let audio;
+let audioFade;
+let started = false;
+let wantsMusic = true;
+let audioAttempt = 0;
+let firstTouch = false;
+
+ui['opening-title'].textContent = config.openingMessage;
+ui.title.textContent = config.recipientName.trim() ? 'For You, ' + config.recipientName.trim() : config.title;
+ui.message.textContent = config.mainMessage;
+ui.closing.textContent = config.closingMessage;
+if (config.senderName.trim()) {
+  ui.signature.textContent = 'With love, ' + config.senderName.trim();
+  ui.signature.hidden = false;
+}
+ui.heart.hidden = !config.hearts;
+ui.fullscreen.hidden = !document.fullscreenEnabled;
+
+function listen(target, name, handler, options = {}) {
+  target.addEventListener(name, handler, { ...options, signal: events.signal });
+}
+
+function fallback() {
+  sequence?.dispose();
+  scene = null;
+  ui.garden.hidden = true;
+  ui.fallback.hidden = false;
+  ui.skip.hidden = true;
+  ui.controls.hidden = true;
+  ui.hint.hidden = true;
+  ui.surprise.textContent = '';
+  if (started) showMessage();
+}
+
+function showMessage() {
+  ui.opening.hidden = true;
+  ui.dedication.hidden = false;
+  ui.title.focus({ preventScroll: true });
+}
+
+try {
+  scene = new SceneManager(ui.garden, fallback);
+  sequence = new BloomSequence(scene, ui, config.animationDuration);
+  scene.onGardenTouch = () => {
+    firstTouch = true;
+    ui.hint.classList.remove('visible');
+  };
+  scene.onSurprise = visible => {
+    ui.surprise.textContent = visible ? config.garden.surprise : '';
+    ui.surprise.classList.toggle('visible', visible);
+  };
+  scene.onReveal = () => {
+    ui.hint.hidden = firstTouch;
+    ui.hint.classList.toggle('visible', !firstTouch);
+  };
+  ui.butterflies.hidden = scene.garden.butterflyCount === 0;
+} catch (error) {
+  console.warn('Unable to initialize the 3D garden.', error);
+  fallback();
+}
+
+function configureMusic() {
+  if (!__ETERNAL_BLOOM_MUSIC__) return;
+  const source = new URL(import.meta.env.BASE_URL + config.music.path.replace(/^\/+/, ''), document.baseURI);
+  audio = new Audio();
+  audio.loop = true;
+  audio.preload = 'metadata';
+  audio.volume = 0;
+  listen(audio, 'canplay', () => { ui.sound.hidden = false; });
+  listen(audio, 'error', () => {
+    audioFade?.kill();
+    ui.sound.hidden = true;
+  });
+  audio.src = source.href;
+}
+
+function playMusic() {
+  if (!audio || !wantsMusic || audio.error) return;
+  const attempt = ++audioAttempt;
+  audio.play().then(() => {
+    if (!wantsMusic || attempt !== audioAttempt) return;
+    audioFade?.kill();
+    audioFade = gsap.to(audio, { volume: Math.min(1, Math.max(0, config.music.volume)), duration: 2, ease: 'sine.out' });
+  }).catch(() => {
+    if (attempt === audioAttempt && !audio.error && audio.readyState >= 2) {
+      wantsMusic = false;
+      updateSoundLabel();
+    }
+  });
+}
+
+function updateSoundLabel() {
+  const label = wantsMusic ? 'Mute music' : 'Play music';
+  ui.sound.setAttribute('aria-label', label);
+  ui.sound.setAttribute('aria-pressed', String(!wantsMusic));
+  ui.sound.title = label;
+}
+
+function replay() {
+  if (scene) {
+    ui.hint.hidden = true;
+    sequence.start();
+  }
+  else showMessage();
+}
+
+configureMusic();
+listen(ui.start, 'click', () => {
+  started = true;
+  document.body.classList.add('started');
+  playMusic();
+  replay();
+}, { once: true });
+listen(ui.replay, 'click', replay);
+listen(ui.skip, 'click', () => sequence.complete());
+listen(ui.heart, 'click', () => scene?.releaseHearts());
+listen(ui['reset-camera'], 'click', () => scene?.resetCamera());
+listen(ui.butterflies, 'click', () => {
+  if (scene) ui.butterflies.setAttribute('aria-pressed', String(scene.garden.toggleButterflies()));
+});
+listen(ui.palette, 'click', () => scene?.garden.cycleSelected());
+listen(ui.sound, 'click', () => {
+  if (!audio) return;
+  wantsMusic = !wantsMusic;
+  updateSoundLabel();
+  if (wantsMusic) playMusic();
+  else {
+    audioAttempt++;
+    audioFade?.kill();
+    audioFade = gsap.to(audio, { volume: 0, duration: 0.32, onComplete: () => audio.pause() });
+  }
+});
+
+listen(ui.fullscreen, 'click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch (error) {
+    console.warn('Fullscreen is unavailable.', error);
+  }
+});
+listen(document, 'fullscreenchange', () => {
+  const label = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
+  ui.fullscreen.setAttribute('aria-label', label);
+  ui.fullscreen.title = label;
+});
+listen(document, 'visibilitychange', () => sequence?.pause(document.hidden));
+listen(portrait, 'change', () => scene?.resize());
+
+function dispose() {
+  events.abort();
+  sequence?.dispose();
+  scene?.dispose();
+  audioFade?.kill();
+  if (audio) {
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  }
+}
+
+listen(window, 'pagehide', event => { if (!event.persisted) dispose(); });
+if (import.meta.hot) import.meta.hot.dispose(dispose);
