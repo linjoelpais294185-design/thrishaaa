@@ -88,9 +88,26 @@ try {
   fallback();
 }
 
+function getMusicSource() {
+  if (!config.music.enabled) return null;
+  const external = __ETERNAL_BLOOM_MUSIC_URL__.trim();
+  if (external) {
+    try {
+      const url = new URL(external);
+      if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
+    } catch {
+      // An invalid URL leaves the development fallback available.
+    }
+  }
+  if (import.meta.env.DEV && __ETERNAL_BLOOM_LOCAL_MUSIC__) {
+    return new URL(import.meta.env.BASE_URL + config.music.path.replace(/^\/+/, ''), document.baseURI).href;
+  }
+  return null;
+}
+
 function configureMusic() {
-  if (!__ETERNAL_BLOOM_MUSIC__) return;
-  const source = new URL(import.meta.env.BASE_URL + config.music.path.replace(/^\/+/, ''), document.baseURI);
+  const source = getMusicSource();
+  if (!source) return;
   ui['music-title'].textContent = config.music.title;
   updateSoundLabel();
   audio = new Audio();
@@ -106,7 +123,7 @@ function configureMusic() {
     setMusicPlaying(false);
     ui.sound.hidden = true;
   });
-  audio.src = source.href;
+  audio.src = source;
 }
 
 function playMusic() {
@@ -122,6 +139,7 @@ function playMusic() {
       wantsMusic = false;
       setMusicPlaying(false);
       updateSoundLabel();
+      ui.sound.hidden = false;
     }
   });
 }

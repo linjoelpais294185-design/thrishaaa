@@ -46,6 +46,8 @@ For local playback, place your legally obtained MP3 of Perfect by Ed Sheeran at 
 
 Git ignores the local MP3. Vite copies files from `public/` into `dist/` during a build, so keep any build containing the local track private.
 
+Production uses `Music_url`. In your Vercel project, open **Settings → Environment Variables**, add `Music_url` with a direct HTTPS URL to an audio file you have permission to stream, and select **Production**. Select **Preview** too if you want music on preview deployments. The URL is public in the client bundle and takes effect on the next build. A missing or invalid production URL leaves the site silent.
+
 ## Living garden controls
 
 Tap a lily to send a color wave from the contact point. Hold for about two seconds to reveal the hidden dedication. Drag across a petal to move the glow with your finger. Drag empty space to orbit and leave a short trail. Double-tap or double-click empty space to restore camera framing, or use the reset-camera button.
@@ -79,5 +81,5 @@ Build from the project root and publish the contents of `dist/`. Relative URLs i
 
 - For the static dedication fallback, check that the browser and graphics driver support WebGL 2 and that hardware acceleration is enabled.
 - For a blank page after deployment, serve the build over HTTP rather than opening the file directly. Check that the host published the contents of `dist`.
-- For missing music, check the filename and case, browser playback preferences, and that the published build contains the MP3.
+- For missing music, check the filename and case in development. In production, check that the URL serves browser-playable audio directly and that the build ran with `Music_url` set.
 - For slower devices, the renderer selects a smaller initial budget on compact or low-capability hardware and lowers density and resolution when frame times remain high. You can also lower the budgets in `src/config.js`.
