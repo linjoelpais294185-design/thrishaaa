@@ -5,7 +5,7 @@ import { BloomSequence } from './utils/animation.js';
 import './styles/main.css';
 
 const ids = ['garden', 'opening', 'opening-title', 'start', 'skip', 'dedication', 'title', 'message',
-  'closing', 'signature', 'controls', 'replay', 'sound', 'heart', 'fullscreen', 'fallback',
+  'closing', 'signature', 'controls', 'replay', 'sound', 'music-title', 'heart', 'fullscreen', 'fallback',
   'hint', 'surprise', 'palette', 'butterflies', 'reset-camera'];
 const ui = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
 const portrait = matchMedia('(max-aspect-ratio: 98/100)');
@@ -91,13 +91,19 @@ try {
 function configureMusic() {
   if (!__ETERNAL_BLOOM_MUSIC__) return;
   const source = new URL(import.meta.env.BASE_URL + config.music.path.replace(/^\/+/, ''), document.baseURI);
+  ui['music-title'].textContent = config.music.title;
+  updateSoundLabel();
   audio = new Audio();
   audio.loop = true;
   audio.preload = 'metadata';
   audio.volume = 0;
   listen(audio, 'canplay', () => { ui.sound.hidden = false; });
+  listen(audio, 'playing', () => { setMusicPlaying(wantsMusic); });
+  listen(audio, 'waiting', () => { setMusicPlaying(false); });
+  listen(audio, 'pause', () => { setMusicPlaying(false); });
   listen(audio, 'error', () => {
     audioFade?.kill();
+    setMusicPlaying(false);
     ui.sound.hidden = true;
   });
   audio.src = source.href;
@@ -106,21 +112,27 @@ function configureMusic() {
 function playMusic() {
   if (!audio || !wantsMusic || audio.error) return;
   const attempt = ++audioAttempt;
+  audioFade?.kill();
   audio.play().then(() => {
-    if (!wantsMusic || attempt !== audioAttempt) return;
-    audioFade?.kill();
-    audioFade = gsap.to(audio, { volume: Math.min(1, Math.max(0, config.music.volume)), duration: 2, ease: 'sine.out' });
+    if (!wantsMusic || attempt !== audioAttempt || audio.error) return;
+    setMusicPlaying(!audio.paused && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA);
+    audioFade = gsap.to(audio, { volume: Math.min(1, Math.max(0, config.music.volume)), duration: 3, ease: 'sine.inOut' });
   }).catch(() => {
-    if (attempt === audioAttempt && !audio.error && audio.readyState >= 2) {
+    if (attempt === audioAttempt && !audio.error) {
       wantsMusic = false;
+      setMusicPlaying(false);
       updateSoundLabel();
     }
   });
 }
 
+function setMusicPlaying(playing) {
+  ui.sound.classList.toggle('playing', playing);
+}
+
 function updateSoundLabel() {
-  const label = wantsMusic ? 'Mute music' : 'Play music';
-  ui.sound.setAttribute('aria-label', label);
+  const label = wantsMusic ? 'Mute music' : 'Unmute or play music';
+  ui.sound.setAttribute('aria-label', 'Mute music · ' + config.music.title);
   ui.sound.setAttribute('aria-pressed', String(!wantsMusic));
   ui.sound.title = label;
 }
@@ -156,6 +168,7 @@ listen(ui.sound, 'click', () => {
   else {
     audioAttempt++;
     audioFade?.kill();
+    setMusicPlaying(false);
     audioFade = gsap.to(audio, { volume: 0, duration: 0.32, onComplete: () => audio.pause() });
   }
 });

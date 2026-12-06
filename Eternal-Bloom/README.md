@@ -42,7 +42,9 @@ The `touch` settings in [src/config.js](src/config.js) control the stiffness, da
 
 ## Music
 
-Place an MP3 you have permission to use at `public/assets/music/background.mp3`, or change `music.path` to the location relative to `public/`. The play control appears only when the browser can decode the file. Playback can begin after Touch to Bloom and fades in after the browser accepts playback. Set `music.enabled` to `false` to disable the audio request entirely.
+For local playback, place your legally obtained MP3 of Perfect by Ed Sheeran at `public/assets/music/perfect.mp3` and restart Vite if it is running. Click **Touch to Bloom** to start playback with the bloom. The track fades in over three seconds to 45% and loops. Click the track indicator to mute or resume. The indicator appears when the browser can load the track. Set `music.enabled` to `false` to disable audio.
+
+Git ignores the local MP3. Vite copies files from `public/` into `dist/` during a build, so keep any build containing the local track private.
 
 ## Living garden controls
 
@@ -67,7 +69,7 @@ Run the interaction and geometry checks with `node --test test/touch.test.js`.
 
 ## Deployment
 
-Build from the project root and publish the contents of `dist/`. Relative URLs in the Vite configuration support hosting at a domain root or below a repository path. Include any local music file before building.
+Build from the project root and publish the contents of `dist/`. Relative URLs in the Vite configuration support hosting at a domain root or below a repository path.
 
 - **Vercel.** Import the repository, select the **Vite** preset, and set the project root to the folder with `package.json`. Use `npm run build` and output directory `dist`.
 - **Netlify.** Import the repository and set the base directory to the folder with `package.json`. Set the build command to `npm run build` and the publish directory to `dist`.

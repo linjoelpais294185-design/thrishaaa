@@ -12,6 +12,11 @@
   <canvas id="garden" aria-hidden="true"></canvas>
   <main class="experience">
     <a class="wordmark" href="./" aria-label="Eternal Bloom home"><span aria-hidden="true">✧</span> Eternal Bloom</a>
+    <button id="sound" class="music-indicator" type="button" aria-label="Mute music" aria-pressed="false" hidden>
+      <span aria-hidden="true">♫</span>
+      <span id="music-title"></span>
+      <span class="music-waveform" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
     <section id="opening" class="opening" aria-labelledby="opening-title">
       <div class="ornament" aria-hidden="true"><i></i>✧<i></i></div>
       <h1 id="opening-title">Something special for you...</h1>
@@ -30,7 +35,6 @@
     <p id="surprise" class="garden-surprise" role="status" aria-live="polite"></p>
     <div id="controls" class="controls" role="group" aria-label="Experience controls" hidden>
       <button id="replay" type="button" aria-label="Replay bloom" title="Replay bloom"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 6M4 5v6h6"/></svg></button>
-      <button id="sound" type="button" aria-label="Mute music" title="Mute music" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/></svg></button>
       <button id="heart" class="heart" type="button" aria-label="Release hearts" title="Release hearts"><svg viewBox="0 0 24 24"><path d="M12 20 4.5 12.5a4.5 4.5 0 0 1 6.4-6.4L12 7.2l1.1-1.1a4.5 4.5 0 0 1 6.4 6.4Z"/></svg></button>
       <button id="palette" type="button" aria-label="Cycle flower color" title="Cycle flower color"><svg viewBox="0 0 24 24"><path d="M12 3c-3 4-6 7.3-6 11a6 6 0 0 0 12 0c0-3.7-3-7-6-11Z"/><path d="M8 15c.8 2 2.5 3 4 3"/></svg></button>
       <button id="butterflies" type="button" aria-label="Butterflies" aria-pressed="true" title="Toggle butterflies"><svg viewBox="0 0 24 24"><path d="M12 13c-1-4-4-8-7-8-3 0-3 5 1 8-4 1-2 6 1 6 3 0 4-3 5-6Zm0 0c1-4 4-8 7-8 3 0 3 5-1 8 4 1 2 6-1 6-3 0-4-3-5-6ZM12 13V9m0 0-2-3m2 3 2-3"/></svg></button>

@@ -24,7 +24,7 @@ export const config = {
   bloomStrength: 0.46,
   animationDuration: 13.2,
   cameraRotationSpeed: 0.07,
-  music: { enabled: true, path: 'assets/music/background.mp3', volume: 0.45 },
+  music: { enabled: true, path: 'assets/music/perfect.mp3', title: 'Perfect — Ed Sheeran', volume: 0.45 },
   hearts: true,
   garden: {
     butterflyCount: 4, flapSpeed: 1, landingInterval: 17, butterflySensitivity: 0.48,
