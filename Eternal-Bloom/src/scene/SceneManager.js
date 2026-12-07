@@ -89,6 +89,7 @@ export class SceneManager {
     this.canvas.classList.remove('interactive');
     this.finale ??= new ConstellationFinale(this.scene, this.bouquet,
       this.portrait || this.compact.matches || this.budget <= config.particles.mobile);
+    this.finale.setQuality(this.level);
     this.finale.start(this.camera, this.motion.matches, complete);
   }
 
@@ -187,6 +188,7 @@ export class SceneManager {
       point.geometry.setDrawRange(0, Math.floor(point.geometry.attributes.position.count * this.level));
     });
     this.garden.quality(this.level);
+    this.finale?.setQuality(this.level);
     this.resize();
   }
 

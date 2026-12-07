@@ -10,6 +10,7 @@ const { Bouquet } = await vite.ssrLoadModule('/src/scene/Bouquet.js');
 const { Garden } = await vite.ssrLoadModule('/src/scene/Garden.js');
 const { SceneManager } = await vite.ssrLoadModule('/src/scene/SceneManager.js');
 const { ConstellationFinale } = await vite.ssrLoadModule('/src/scene/ConstellationFinale.js');
+const { constellationDepth, constellationName } = await vite.ssrLoadModule('/src/scene/constellationGeometry.js');
 
 function rendererWith(floatExtension, typeSupported) {
   let target = null;
@@ -138,22 +139,6 @@ test('the initial bouquet has finite, aligned attributes and fits desktop and po
 });
 
 test('the finale frames both formations, advances once, returns, and can be replayed', () => {
-  let sampledText;
-  const previousDocument = globalThis.document;
-  globalThis.document = {
-    createElement: () => ({
-      getContext: () => ({
-        fillText: text => { sampledText = text; },
-        getImageData: (_, __, width, height) => {
-          const data = new Uint8ClampedArray(width * height * 4);
-          for (let y = 44; y < 156; y++) {
-            for (let x = 80; x < width - 80; x++) data[(y * width + x) * 4 + 3] = 255;
-          }
-          return { data };
-        }
-      })
-    })
-  };
   const scene = new Scene();
   const bouquet = new Bouquet(9000);
   scene.add(bouquet);
@@ -168,12 +153,23 @@ test('the finale frames both formations, advances once, returns, and can be repl
   };
 
   try {
-    assert.equal(sampledText, 'TRISHHHHHH');
+    assert.equal(constellationName, 'Trishhhhhh');
+    assert(finale.name.geometry.attributes.position.count >= 3000);
+    const dust = finale.heart.geometry.attributes.position;
+    assert(dust.count >= 4000);
+    assert(dust.array.some((value, index) => index % 3 === 2 && value < -.35));
+    assert(dust.array.some((value, index) => index % 3 === 2 && value > .35));
+    assert(finale.trace.image.data.every(Number.isFinite));
     tick(0);
     finale.start(camera, false, () => completions++);
-    for (let i = 0; i < 340; i++) tick(1 / 60);
-    assert(finale.state.name > .8 && finale.state.heart === 0);
-    for (let i = 0; i < 380; i++) tick(1 / 60);
+    for (let i = 0; i < 224; i++) tick(1 / 60);
+    assert(finale.state.pen > 0 && finale.state.pen < 1);
+    assert.equal(finale.state.name, 0);
+    for (let i = 0; i < 410; i++) tick(1 / 60);
+    assert(finale.state.name > .9 && finale.state.heart === 0);
+    for (let i = 0; i < 60; i++) tick(1 / 60);
+    assert(finale.state.name === 1 && finale.state.heart > 0 && finale.state.wave === 0);
+    for (let i = 0; i < 430; i++) tick(1 / 60);
     assert.equal(completions, 1);
     assert.equal(finale.state.heart, 1);
     assert(finale.root.visible);
@@ -190,8 +186,9 @@ test('the finale frames both formations, advances once, returns, and can be repl
         const point = new Vector3();
         for (let i = 0; i < positions.count; i++) {
           point.fromBufferAttribute(positions, i);
-          point.x *= uScale.value;
-          point.y = point.y * uScale.value + uCenter.value;
+          point.multiplyScalar(uScale.value);
+          point.y += uCenter.value;
+          point.z -= constellationDepth;
           point.applyMatrix4(cloud.matrixWorld).project(camera);
           assert(Math.abs(point.x) < .98 && Math.abs(point.y) < .85);
         }
@@ -207,13 +204,12 @@ test('the finale frames both formations, advances once, returns, and can be repl
     assert.equal(completions, 2);
     assert.equal(finale.state.heart, 1);
     assert(finale.root.visible);
+    assert(!finale.pen.visible && !finale.streams.visible);
   } finally {
     finale.dispose();
     scene.traverse(object => {
       object.geometry?.dispose();
       object.material?.dispose();
     });
-    if (previousDocument === undefined) delete globalThis.document;
-    else globalThis.document = previousDocument;
   }
 });
