@@ -7,7 +7,9 @@ import './styles/main.css';
 const ids = ['garden', 'opening', 'opening-title', 'start', 'skip', 'dedication', 'title', 'message',
   'closing', 'signature', 'controls', 'replay', 'sound', 'music-title', 'heart', 'fullscreen', 'fallback',
   'hint', 'surprise', 'palette', 'butterflies', 'reset-camera', 'finale', 'finale-start',
-  'finale-message', 'finale-title', 'finale-replay', 'finale-return'];
+  'finale-message', 'finale-title', 'finale-replay', 'finale-return', 'sunflower-start', 'sunflower',
+  'sunflower-seed', 'sunflower-plant', 'sunflower-field', 'sunflower-read', 'sunflower-letter',
+  'sunflower-aerial', 'sunflower-final', 'sunflower-skip', 'sunflower-replay', 'sunflower-return'];
 const ui = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
 const portrait = matchMedia('(max-aspect-ratio: 98/100)');
 const events = new AbortController();
@@ -20,6 +22,8 @@ let wantsMusic = true;
 let audioAttempt = 0;
 let firstTouch = false;
 let leavingFinale = false;
+let loadingSunflowers = false;
+let SunflowerChapter;
 
 ui['opening-title'].textContent = config.openingMessage;
 ui.title.textContent = config.recipientName.trim() ? 'For You, ' + config.recipientName.trim() : config.title;
@@ -60,8 +64,9 @@ function fallback() {
   ui.controls.hidden = true;
   ui.hint.hidden = true;
   ui.finale.hidden = true;
+  ui.sunflower.hidden = true;
   ui['finale-start'].hidden = true;
-  document.body.classList.remove('constellation-active');
+  document.body.classList.remove('constellation-active', 'sunflower-active');
   ui.surprise.textContent = '';
   if (started) showMessage();
 }
@@ -178,11 +183,13 @@ function openFinale() {
   ui.finale.hidden = false;
   ui['finale-message'].hidden = true;
   ui['finale-replay'].hidden = true;
+  ui['sunflower-start'].hidden = true;
   document.body.classList.add('constellation-active');
   ui['finale-return'].focus({ preventScroll: true });
   scene.startFinale(() => {
     ui['finale-message'].hidden = false;
     ui['finale-replay'].hidden = false;
+    ui['sunflower-start'].hidden = false;
     if (document.activeElement === ui['finale-return']) ui['finale-title'].focus({ preventScroll: true });
   });
 }
@@ -190,21 +197,75 @@ function openFinale() {
 function leaveFinale(restart) {
   if (!scene || leavingFinale) return;
   leavingFinale = true;
-  ui['finale-replay'].disabled = ui['finale-return'].disabled = true;
+  ui['finale-replay'].disabled = ui['finale-return'].disabled = ui['sunflower-start'].disabled = true;
   ui['finale-message'].hidden = true;
   scene.leaveFinale(() => {
     leavingFinale = false;
-    ui['finale-replay'].disabled = ui['finale-return'].disabled = false;
+    ui['finale-replay'].disabled = ui['finale-return'].disabled = ui['sunflower-start'].disabled = false;
     if (restart) {
       openFinale();
       return;
     }
+    restoreFlowers();
+  });
+}
+
+function restoreFlowers() {
+  ui.finale.hidden = true;
+  document.body.classList.remove('constellation-active', 'sunflower-active');
+  ui.dedication.hidden = false;
+  ui.controls.hidden = false;
+  scene.onReveal();
+  ui['finale-start'].focus({ preventScroll: true });
+}
+
+function sunflowerPhase(phase) {
+  const focus = document.activeElement;
+  ui.sunflower.dataset.phase = phase;
+  for (const panel of ['seed', 'field', 'letter', 'final']) {
+    ui['sunflower-' + panel].hidden = panel === 'field' ? phase !== 'explore' : panel !== phase;
+  }
+  ui['sunflower-skip'].hidden = !['flight', 'growth', 'field', 'aerial'].includes(phase);
+  if (phase === 'letter') {
+    ui['sunflower-letter'].scrollTop = 0;
+    ui['sunflower-letter'].focus({ preventScroll: true });
+  } else if (focus === document.body || (ui.sunflower.contains(focus) && focus.closest('[hidden]'))) {
+    const control = phase === 'seed' ? ui['sunflower-plant'] :
+      phase === 'explore' ? ui['sunflower-read'] :
+        ui['sunflower-skip'].hidden ? ui['sunflower-return'] : ui['sunflower-skip'];
+    control.focus({ preventScroll: true });
+  }
+}
+
+async function openSunflowers() {
+  if (!scene || leavingFinale || loadingSunflowers) return;
+  const current = scene;
+  loadingSunflowers = true;
+  ui['sunflower-start'].setAttribute('aria-busy', 'true');
+  try {
+    SunflowerChapter ??= (await import('./scene/SunflowerUniverse.js')).SunflowerUniverse;
+    if (scene !== current || leavingFinale || (ui.finale.hidden && ui.sunflower.hidden)) return;
+    current.startSunflowers(SunflowerChapter, sunflowerPhase);
     ui.finale.hidden = true;
-    document.body.classList.remove('constellation-active');
-    ui.dedication.hidden = false;
-    ui.controls.hidden = false;
-    scene.onReveal();
-    ui['finale-start'].focus({ preventScroll: true });
+    ui.sunflower.hidden = false;
+    document.body.classList.add('sunflower-active');
+    ui['sunflower-skip'].focus({ preventScroll: true });
+  } catch (error) {
+    console.warn('Unable to open the sunflower chapter.', error);
+    ui['sunflower-start'].focus({ preventScroll: true });
+  } finally {
+    loadingSunflowers = false;
+    ui['sunflower-start'].removeAttribute('aria-busy');
+  }
+}
+
+function returnFromSunflowers() {
+  if (!scene?.sunflowers || leavingFinale) return;
+  leavingFinale = true;
+  ui.sunflower.hidden = true;
+  scene.leaveSunflowers(() => {
+    leavingFinale = false;
+    restoreFlowers();
   });
 }
 
@@ -219,6 +280,13 @@ listen(ui.replay, 'click', replay);
 listen(ui['finale-start'], 'click', openFinale);
 listen(ui['finale-replay'], 'click', () => leaveFinale(true));
 listen(ui['finale-return'], 'click', () => leaveFinale(false));
+listen(ui['sunflower-start'], 'click', openSunflowers);
+listen(ui['sunflower-replay'], 'click', openSunflowers);
+listen(ui['sunflower-return'], 'click', returnFromSunflowers);
+listen(ui['sunflower-plant'], 'click', () => scene?.sunflowers?.plant());
+listen(ui['sunflower-read'], 'click', () => scene?.sunflowers?.revealLetter(scene.camera));
+listen(ui['sunflower-aerial'], 'click', () => scene?.sunflowers?.aerial(scene.camera));
+listen(ui['sunflower-skip'], 'click', () => scene?.sunflowers?.skip(scene.camera));
 listen(ui.skip, 'click', () => sequence.complete());
 listen(ui.heart, 'click', () => scene?.releaseHearts());
 listen(ui['reset-camera'], 'click', () => scene?.resetCamera());

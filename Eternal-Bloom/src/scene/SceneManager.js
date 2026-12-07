@@ -81,7 +81,41 @@ export class SceneManager {
   }
 
   get interactive() {
-    return this.ready && !this.finale?.active;
+    return this.ready && !this.finale?.active && !this.sunflowers;
+  }
+
+  startSunflowers(Chapter, onPhase) {
+    if (!this.sunflowers) {
+      this.sunflowerEntry = { position: this.camera.position.clone(), rotation: this.camera.quaternion.clone() };
+      this.sunflowerBackdrop = this.scene.children.map(node => [node, node.visible]);
+      this.constellationLights = [
+        this.finale.atmosphere.material.uniforms.uLight,
+        ...this.finale.clouds.map(cloud => cloud.material.uniforms.uLight)
+      ].map(uniform => [uniform, uniform.value]);
+    } else {
+      this.sunflowers.dispose(this.camera);
+      this.camera.position.copy(this.sunflowerEntry.position);
+      this.camera.quaternion.copy(this.sunflowerEntry.rotation);
+    }
+    this.touch.reset();
+    this.canvas.classList.add('sunflower-canvas');
+    const compact = this.portrait || this.compact.matches || this.budget <= config.particles.mobile || this.level < .72;
+    this.sunflowers = new Chapter(this.scene, this.camera, compact, onPhase);
+    this.sunflowers.quality(this.level);
+    this.renderer.shadowMap.enabled = false;
+  }
+
+  leaveSunflowers(complete) {
+    this.sunflowers.dispose(this.camera);
+    this.sunflowers = null;
+    this.canvas.classList.remove('sunflower-canvas');
+    this.renderer.shadowMap.enabled = false;
+    for (const [node, visible] of this.sunflowerBackdrop) node.visible = visible;
+    for (const [uniform, light] of this.constellationLights) uniform.value = light;
+    this.camera.position.copy(this.sunflowerEntry.position);
+    this.camera.quaternion.copy(this.sunflowerEntry.rotation);
+    this.sunflowerBackdrop = this.constellationLights = this.sunflowerEntry = null;
+    this.leaveFinale(complete);
   }
 
   startFinale(complete) {
@@ -128,6 +162,10 @@ export class SceneManager {
 
   bindControls() {
     const canvas = this.canvas;
+    this.listen(canvas, 'pointermove', event => this.sunflowers?.input(event, this.camera, canvas, false));
+    this.listen(canvas, 'pointerdown', event => {
+      if (event.isPrimary && event.button === 0) this.sunflowers?.input(event, this.camera, canvas, true);
+    });
     this.listen(canvas, 'wheel', event => {
       if (!this.interactive) return;
       event.preventDefault();
@@ -189,6 +227,7 @@ export class SceneManager {
     });
     this.garden.quality(this.level);
     this.finale?.setQuality(this.level);
+    this.sunflowers?.quality(this.level);
     this.resize();
   }
 
@@ -198,6 +237,21 @@ export class SceneManager {
     const delta = Math.min(realDelta, 0.08);
     this.last = timestamp;
     this.elapsed += delta;
+    if (this.sunflowers) {
+      this.adapt(realDelta);
+      this.sunflowers.update(this.camera, delta, this.motion.matches ? 0 : 1, this.pixelRatio);
+      const fade = this.sunflowers.constellationFade;
+      for (const [node, visible] of this.sunflowerBackdrop) {
+        node.visible = node === this.finale.root && visible && fade > .001;
+      }
+      for (const [uniform, light] of this.constellationLights) uniform.value = light * fade;
+      this.finale.meteor.visible = false;
+      const { world, aerialLOD } = this.sunflowers;
+      this.renderer.shadowMap.enabled = world.sun.castShadow && this.level >= .65 && !aerialLOD &&
+        world.heroGrowth.value > .35;
+      this.effect.render(delta);
+      return;
+    }
     const finale = this.finale;
     if (finale?.active) this.camera.position.copy(finale.normalPosition);
     this.adapt(realDelta);
@@ -250,6 +304,7 @@ export class SceneManager {
     this.events.abort();
     this.touch.dispose();
     this.renderer.setAnimationLoop(null);
+    this.sunflowers?.dispose(this.camera);
     this.finale?.dispose();
     const resources = new Set();
     this.scene.traverse(object => {

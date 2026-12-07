@@ -432,3 +432,142 @@ body:has(#fallback:not([hidden])) .dedication-divider { margin-inline: auto; }
   #finale-title { font-size: clamp(1.14rem, 3.6dvh, 1.65rem); }
   .finale-actions button { min-height: 34px; }
 }
+
+#garden.sunflower-canvas { touch-action: none; cursor: crosshair; }
+.finale-actions .sunflower-invitation {
+  flex-basis: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  color: #ffedbb;
+  border-color: #d6a95c95;
+  background: linear-gradient(125deg, #443016d9, #211526e0);
+  box-shadow: 0 0 22px #e7a34830;
+  font: italic 600 clamp(.99rem, 2.1vw, 1.27rem)/1.05 var(--serif);
+}
+.sunflower-invitation svg {
+  width: 22px;
+  height: 22px;
+  fill: #ffd17a;
+  filter: drop-shadow(0 0 6px #f5a74596);
+}
+
+.sunflower {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: max(57px, calc(env(safe-area-inset-top) + 44px)) var(--safe-right)
+    max(12px, calc(env(safe-area-inset-bottom) + 8px)) var(--safe-left);
+  color: #fff1d1;
+  pointer-events: none;
+}
+.started.sunflower-active .experience::before {
+  opacity: 1;
+  background: linear-gradient(0deg, #100d18d9, transparent 30%), linear-gradient(180deg, #1113267a, transparent 25%);
+}
+.sunflower-active .music-indicator { border-color: #d4ad6f61; color: #ffedcc; }
+.sunflower-header { text-align: center; text-shadow: 0 2px 12px #0d0b15dc; }
+.sunflower-header span {
+  color: #ffe0a3;
+  font-size: .62rem;
+  letter-spacing: .27em;
+  text-transform: uppercase;
+}
+.sunflower-header h2 {
+  margin: .2em 0 0;
+  font: 600 clamp(1.6rem, 3.6vw, 2.65rem)/.98 var(--serif);
+  text-wrap: balance;
+}
+.sunflower-story {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 0;
+}
+.sunflower-caption {
+  margin: 0 auto clamp(10px, 3dvh, 29px);
+  text-align: center;
+  text-shadow: 0 2px 9px #080714, 0 0 27px #111019;
+}
+.sunflower-caption p {
+  max-width: 690px;
+  margin: 0 0 .46em;
+  font: italic 600 clamp(1.37rem, 3.9vw, 2.48rem)/1.07 var(--serif);
+  text-wrap: balance;
+}
+.sunflower button {
+  pointer-events: auto;
+  min-height: 37px;
+  padding: .47rem .83rem;
+  border: 1px solid #eec18272;
+  border-radius: 999px;
+  color: #fff0cd;
+  background: linear-gradient(135deg, #3a2c24e9, #1e1828ed);
+  box-shadow: inset 0 1px 0 #ffe1ac2f, 0 3px 15px #0b0c1845;
+  font-size: .72rem;
+  transition: border-color .25s, background .25s;
+}
+.sunflower button:hover, .sunflower button:focus-visible {
+  border-color: #ffe3ae;
+  background: #513824;
+}
+.sunflower button:focus-visible { outline-color: #ffeea8; }
+.sunflower-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: min(1.35vw, 10px);
+}
+.sunflower-letter {
+  pointer-events: auto;
+  align-self: center;
+  margin-inline-end: auto;
+  width: min(43vw, 500px);
+  max-height: calc(100% - 13px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: clamp(14px, 3.25vw, 43px);
+  border: 1px solid #f5cb7966;
+  border-radius: 20px;
+  background: linear-gradient(140deg, #211924ee, #302324c4);
+  box-shadow: 0 16px 60px #0f0c185e, inset 0 0 26px #d2a55a17;
+  font: italic 600 clamp(1.15rem, 2.05vw, 1.64rem)/1.2 var(--serif);
+  text-shadow: 0 1px 8px #201625;
+}
+.sunflower-letter p { margin: 0 0 .66em; }
+.sunflower-letter p:first-child { color: #ffdd92; font-size: 1.12em; }
+.sunflower-letter button { margin-top: .35em; }
+@media (prefers-reduced-motion: no-preference) {
+  .sunflower-caption, .sunflower-header { animation: finale-copy-in .9s ease-out both; }
+  #sunflower-plant { animation: finale-copy-in .7s .52s ease-out both; }
+  .sunflower-letter { animation: finale-copy-in .9s .35s ease-out both; }
+  .sunflower-letter p {
+    animation: sunflower-ink 1.25s calc(.63s + var(--line-delay, 0s)) ease-out both;
+  }
+  .sunflower-letter p:nth-child(2) { --line-delay: .60s; }
+  .sunflower-letter p:nth-child(3) { --line-delay: 1.22s; }
+  .sunflower-letter p:nth-child(4) { --line-delay: 1.84s; }
+  .sunflower-letter button { animation: finale-copy-in .60s 2.8s ease-out both; }
+}
+@keyframes sunflower-ink {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); translate: 0 4px; }
+  to { opacity: 1; clip-path: inset(0 0 0 0); translate: 0 0; }
+}
+@media (max-width: 650px) {
+  .sunflower { padding-inline: 12px; }
+  .sunflower-letter {
+    align-self: flex-end;
+    margin: 0 auto 10px;
+    width: min(100%, 480px);
+    max-height: min(53dvh, calc(100% - 10px));
+  }
+  .sunflower button { min-height: 42px; padding-inline: .56rem; }
+}
+@media (max-height: 420px) and (min-width: 651px) {
+  .sunflower { padding-block-start: 48px; }
+  .sunflower-header h2 { font-size: 1.43rem; }
+  .sunflower-letter { font-size: 1.08rem; padding: 12px 16px; }
+}
