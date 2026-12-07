@@ -7,6 +7,7 @@ import { Bouquet } from './Bouquet.js';
 import { makeStarfield } from './Starfield.js';
 import { Garden } from './Garden.js';
 import { TouchInteraction } from '../interactions/TouchInteraction.js';
+import { ConstellationFinale } from './ConstellationFinale.js';
 
 export class SceneManager {
   constructor(canvas, onFailure) {
@@ -27,6 +28,7 @@ export class SceneManager {
     this.scene.background = new THREE.Color(config.colors.background);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     this.cameraGoal = new THREE.Vector3();
+    this.finale = null;
     this.effect = new BloomEffect(this.renderer, this.scene, this.camera, config.bloomStrength);
     this.bouquet = new Bouquet(this.budget);
     this.dust = makeSparkles(this.bouquet.centers, Math.round(this.budget / 83));
@@ -36,6 +38,9 @@ export class SceneManager {
     if (this.hearts) this.scene.add(this.hearts);
     this.points = [];
     this.scene.traverse(object => { if (object.isPoints) this.points.push(object); });
+    this.flowerPoints = [];
+    this.bouquet.traverse(object => { if (object.isPoints) this.flowerPoints.push(object); });
+    this.bouquetFade = 1;
     this.level = 1;
     this.intro = -1;
     this.elapsed = 0;
@@ -75,6 +80,31 @@ export class SceneManager {
     return this.intro >= 1;
   }
 
+  get interactive() {
+    return this.ready && !this.finale?.active;
+  }
+
+  startFinale(complete) {
+    this.touch.reset();
+    this.canvas.classList.remove('interactive');
+    this.finale ??= new ConstellationFinale(this.scene, this.bouquet,
+      this.portrait || this.compact.matches || this.budget <= config.particles.mobile);
+    this.finale.start(this.camera, this.motion.matches, complete);
+  }
+
+  leaveFinale(complete) {
+    this.finale.leave(this.motion.matches, () => {
+      this.camera.position.copy(this.finale.normalPosition);
+      this.camera.lookAt(0, 0.07, 0);
+      this.camera.view.offsetX = this.viewX;
+      this.camera.view.offsetY = this.viewY;
+      this.camera.updateProjectionMatrix();
+      this.releaseTime = this.elapsed;
+      this.canvas.classList.add('interactive');
+      complete();
+    });
+  }
+
   resetCamera(immediate = false) {
     this.touch?.reset();
     this.target.set(0, 0);
@@ -98,7 +128,7 @@ export class SceneManager {
   bindControls() {
     const canvas = this.canvas;
     this.listen(canvas, 'wheel', event => {
-      if (!this.ready) return;
+      if (!this.interactive) return;
       event.preventDefault();
       const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
       if (this.touch.contact) return;
@@ -118,8 +148,9 @@ export class SceneManager {
     this.portrait = aspect <= 0.98;
     this.camera.fov = this.portrait ? 42 : 37;
     const horizontalShift = this.portrait ? 0 : 0.12 + 0.05 * smooth(0.98, 1.50, aspect);
-    this.camera.setViewOffset(width, height, -width * horizontalShift,
-      this.portrait ? height * 0.115 : 0, width, height);
+    this.viewX = -width * horizontalShift;
+    this.viewY = this.portrait ? height * 0.115 : 0;
+    this.camera.setViewOffset(width, height, this.viewX, this.viewY, width, height);
     this.camera.updateProjectionMatrix();
 
     const vertical = this.portrait ? 4.7 : 3.8;
@@ -129,6 +160,7 @@ export class SceneManager {
     this.targetZoom = clamp(this.targetZoom, this.portrait ? 0.91 : 0.86, 1.40);
     const cap = this.portrait || this.compact.matches ? 1.26 : 1.60;
     const ratio = Math.min(devicePixelRatio || 1, cap) * Math.max(0.67, this.level);
+    this.pixelRatio = ratio;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     this.effect.resize(width, height, ratio);
@@ -164,6 +196,8 @@ export class SceneManager {
     const delta = Math.min(realDelta, 0.08);
     this.last = timestamp;
     this.elapsed += delta;
+    const finale = this.finale;
+    if (finale?.active) this.camera.position.copy(finale.normalPosition);
     this.adapt(realDelta);
     const motion = this.motion.matches ? 0 : 1;
     const active = this.ready && this.elapsed - this.releaseTime > 2.5 && !this.touch.pointers.size;
@@ -200,6 +234,13 @@ export class SceneManager {
       this.touch.tick(this.elapsed);
       this.garden.update(this.elapsed, delta, motion, this.touch.contact);
     }
+    if (finale?.active) finale.update(this.camera, delta, motion, this.pixelRatio, this.viewX, this.viewY);
+    const bouquetFade = 1 - smooth(.14, .83, finale?.state.flight ?? 0);
+    if (bouquetFade !== this.bouquetFade) {
+      this.bouquetFade = bouquetFade;
+      this.bouquet.visible = bouquetFade > .001;
+      this.flowerPoints.forEach(point => { point.material.uniforms.uVisibility.value = bouquetFade; });
+    }
     this.effect.render(delta);
   };
 
@@ -207,6 +248,7 @@ export class SceneManager {
     this.events.abort();
     this.touch.dispose();
     this.renderer.setAnimationLoop(null);
+    this.finale?.dispose();
     const resources = new Set();
     this.scene.traverse(object => {
       const { geometry, material } = object;

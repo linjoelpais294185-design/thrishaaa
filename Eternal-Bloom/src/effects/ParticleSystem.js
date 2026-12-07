@@ -49,7 +49,7 @@ export class ParticleSystem {
       blending: this.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       uniforms: {
         uTime: { value: 0 }, uIntro: { value: -1 }, uScale: { value: 1 },
-        uMotion: { value: 1 }, uBurst: { value: -1 },
+        uMotion: { value: 1 }, uBurst: { value: -1 }, uVisibility: { value: 1 },
         uStemBend: { value: new THREE.Vector3() },
         uLeafBend: { value: new THREE.Vector3() },
         uStemLength: { value: 1 },

@@ -9,6 +9,7 @@ const { BloomEffect } = await vite.ssrLoadModule('/src/effects/BloomEffect.js');
 const { Bouquet } = await vite.ssrLoadModule('/src/scene/Bouquet.js');
 const { Garden } = await vite.ssrLoadModule('/src/scene/Garden.js');
 const { SceneManager } = await vite.ssrLoadModule('/src/scene/SceneManager.js');
+const { ConstellationFinale } = await vite.ssrLoadModule('/src/scene/ConstellationFinale.js');
 
 function rendererWith(floatExtension, typeSupported) {
   let target = null;
@@ -133,5 +134,86 @@ test('the initial bouquet has finite, aligned attributes and fits desktop and po
         object.material.dispose();
       }
     });
+  }
+});
+
+test('the finale frames both formations, advances once, returns, and can be replayed', () => {
+  let sampledText;
+  const previousDocument = globalThis.document;
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({
+        fillText: text => { sampledText = text; },
+        getImageData: (_, __, width, height) => {
+          const data = new Uint8ClampedArray(width * height * 4);
+          for (let y = 44; y < 156; y++) {
+            for (let x = 80; x < width - 80; x++) data[(y * width + x) * 4 + 3] = 255;
+          }
+          return { data };
+        }
+      })
+    })
+  };
+  const scene = new Scene();
+  const bouquet = new Bouquet(9000);
+  scene.add(bouquet);
+  const camera = new PerspectiveCamera(42, 1, 0.1, 100);
+  const finale = new ConstellationFinale(scene, bouquet, true);
+  let completions = 0;
+  let returns = 0;
+  const tick = (delta, motion = 1) => {
+    camera.position.set(0, .48, 15);
+    camera.lookAt(0, .07, 0);
+    finale.update(camera, delta, motion, 1, 0, 0);
+  };
+
+  try {
+    assert.equal(sampledText, 'TRISHHHHHH');
+    tick(0);
+    finale.start(camera, false, () => completions++);
+    for (let i = 0; i < 340; i++) tick(1 / 60);
+    assert(finale.state.name > .8 && finale.state.heart === 0);
+    for (let i = 0; i < 380; i++) tick(1 / 60);
+    assert.equal(completions, 1);
+    assert.equal(finale.state.heart, 1);
+    assert(finale.root.visible);
+    scene.traverse(object => assert(object.layers instanceof Layers));
+
+    for (const [width, height] of [[320, 568], [390, 844], [1440, 900], [844, 390]]) {
+      camera.setViewOffset(width, height, 0, 0, width, height);
+      tick(0, 0);
+      scene.updateMatrixWorld(true);
+      camera.updateMatrixWorld();
+      for (const cloud of [finale.name, finale.heart]) {
+        const { uScale, uCenter } = cloud.material.uniforms;
+        const positions = cloud.geometry.attributes.position;
+        const point = new Vector3();
+        for (let i = 0; i < positions.count; i++) {
+          point.fromBufferAttribute(positions, i);
+          point.x *= uScale.value;
+          point.y = point.y * uScale.value + uCenter.value;
+          point.applyMatrix4(cloud.matrixWorld).project(camera);
+          assert(Math.abs(point.x) < .98 && Math.abs(point.y) < .85);
+        }
+      }
+    }
+    finale.leave(false, () => returns++);
+    for (let i = 0; i < 190; i++) tick(1 / 60);
+    assert.equal(returns, 1);
+    assert(!finale.root.visible);
+    assert.equal(finale.state.flight, 0);
+    finale.start(camera, true, () => completions++);
+    tick(0, 0);
+    assert.equal(completions, 2);
+    assert.equal(finale.state.heart, 1);
+    assert(finale.root.visible);
+  } finally {
+    finale.dispose();
+    scene.traverse(object => {
+      object.geometry?.dispose();
+      object.material?.dispose();
+    });
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
   }
 });

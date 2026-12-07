@@ -40,6 +40,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #f5adb8; outline-offs
   z-index: -1;
   inset: 0;
   background: radial-gradient(ellipse at 50% 52%, transparent 30%, rgba(3, 3, 13, .50) 93%);
+  transition: opacity 1.5s ease;
 }
 .started .experience::before {
   background: linear-gradient(90deg, rgba(3, 3, 13, .76), rgba(3, 3, 13, .22) 36%, transparent 62%),
@@ -351,4 +352,83 @@ body:has(#fallback:not([hidden])) .dedication-divider { margin-inline: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; }
+}
+
+.finale-trigger {
+  margin: 20px 0 8px;
+  min-height: 46px;
+  padding: 8px 19px;
+  border: 1px solid #e8a3bd96;
+  border-radius: 999px;
+  background: linear-gradient(130deg, #431a37, #1c1129);
+  color: #ffe5ed;
+  font: italic 600 clamp(1.05rem, 1.6vw, 1.3rem)/1.15 var(--serif);
+  box-shadow: 0 0 23px #f466aa38, inset 0 0 13px #ffabd21f;
+  transition: box-shadow .3s, border-color .3s;
+}
+.finale-trigger:hover {
+  border-color: #ffe0e8;
+  box-shadow: 0 0 34px #f466aa62, inset 0 0 16px #ffabd23f;
+}
+
+.started.constellation-active .experience::before {
+  opacity: 0;
+}
+.finale {
+  position: absolute;
+  inset: auto var(--safe-right) max(20px, calc(env(safe-area-inset-bottom) + 12px)) var(--safe-left);
+  color: #fff0eb;
+  text-align: center;
+}
+.finale-message {
+  max-width: 660px;
+  margin: 0 auto clamp(14px, 2.7dvh, 29px);
+  text-shadow: 0 2px 15px #080512, 0 0 30px #d173b66e;
+}
+.finale-message p {
+  margin: 0;
+  text-wrap: balance;
+}
+#finale-title {
+  font: italic 600 clamp(1.36rem, 3.2vw, 3rem)/1.05 var(--serif);
+}
+#finale-title:focus { outline: none; }
+.finale-message p + p {
+  margin-top: .62em;
+  color: #f2c5d8;
+  font: 500 clamp(.96rem, 1.55vw, 1.3rem)/1.12 var(--serif);
+  overflow-wrap: anywhere;
+}
+.finale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.finale-actions button {
+  pointer-events: auto;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #fbb9d540;
+  border-radius: 999px;
+  background: #130d21c9;
+  color: #f1cde0;
+  font-size: .73rem;
+  transition: border-color .25s, background .25s;
+}
+.finale-actions button:hover { border-color: #fbb9d5a0; background: #2d1735; }
+@media (prefers-reduced-motion: no-preference) {
+  .finale-message > p { animation: finale-copy-in 1.5s ease-out both; }
+  .finale-message > p + p { animation-delay: .8s; }
+  #finale-replay { animation: finale-copy-in .85s 1.25s ease-out both; }
+}
+@keyframes finale-copy-in {
+  from { opacity: 0; translate: 0 9px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (max-height: 480px) {
+  .finale { bottom: max(8px, env(safe-area-inset-bottom)); }
+  .finale-message { margin-bottom: 6px; }
+  #finale-title { font-size: clamp(1.14rem, 3.6dvh, 1.65rem); }
+  .finale-actions button { min-height: 34px; }
 }

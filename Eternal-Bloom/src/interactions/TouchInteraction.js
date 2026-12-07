@@ -31,7 +31,7 @@ export class TouchInteraction {
   }
 
   down = event => {
-    if (!this.scene.ready || event.button !== 0 || this.pointers.size >= 2) return;
+    if (!(this.scene.interactive ?? this.scene.ready) || event.button !== 0 || this.pointers.size >= 2) return;
     this.canvas.setPointerCapture(event.pointerId);
     this.pointers.set(event.pointerId, new Vector2(event.clientX, event.clientY));
     if (this.pointers.size === 1) {
@@ -87,7 +87,7 @@ export class TouchInteraction {
 
   move = event => {
     const scene = this.scene;
-    if (!scene.ready) return;
+    if (!(scene.interactive ?? scene.ready)) return;
     if (!this.contact && event.pointerType === 'mouse' && !scene.motion.matches) {
       scene.parallax.set(event.clientX / innerWidth - 0.5, event.clientY / innerHeight - 0.5);
     }

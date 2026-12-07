@@ -6,7 +6,8 @@ import './styles/main.css';
 
 const ids = ['garden', 'opening', 'opening-title', 'start', 'skip', 'dedication', 'title', 'message',
   'closing', 'signature', 'controls', 'replay', 'sound', 'music-title', 'heart', 'fullscreen', 'fallback',
-  'hint', 'surprise', 'palette', 'butterflies', 'reset-camera'];
+  'hint', 'surprise', 'palette', 'butterflies', 'reset-camera', 'finale', 'finale-start',
+  'finale-message', 'finale-title', 'finale-replay', 'finale-return'];
 const ui = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
 const portrait = matchMedia('(max-aspect-ratio: 98/100)');
 const events = new AbortController();
@@ -18,6 +19,7 @@ let started = false;
 let wantsMusic = true;
 let audioAttempt = 0;
 let firstTouch = false;
+let leavingFinale = false;
 
 ui['opening-title'].textContent = config.openingMessage;
 ui.title.textContent = config.recipientName.trim() ? 'For You, ' + config.recipientName.trim() : config.title;
@@ -57,6 +59,9 @@ function fallback() {
   ui.skip.hidden = true;
   ui.controls.hidden = true;
   ui.hint.hidden = true;
+  ui.finale.hidden = true;
+  ui['finale-start'].hidden = true;
+  document.body.classList.remove('constellation-active');
   ui.surprise.textContent = '';
   if (started) showMessage();
 }
@@ -83,6 +88,7 @@ try {
     ui.hint.classList.toggle('visible', !firstTouch);
   };
   ui.butterflies.hidden = scene.garden.butterflyCount === 0;
+  ui['finale-start'].hidden = false;
 } catch (error) {
   console.warn('Unable to initialize the 3D garden.', error);
   fallback();
@@ -163,6 +169,45 @@ function replay() {
   else showMessage();
 }
 
+function openFinale() {
+  if (!scene) return;
+  ui.dedication.hidden = true;
+  ui.controls.hidden = true;
+  ui.hint.hidden = true;
+  ui.surprise.classList.remove('visible');
+  ui.finale.hidden = false;
+  ui['finale-message'].hidden = true;
+  ui['finale-replay'].hidden = true;
+  document.body.classList.add('constellation-active');
+  ui['finale-return'].focus({ preventScroll: true });
+  scene.startFinale(() => {
+    ui['finale-message'].hidden = false;
+    ui['finale-replay'].hidden = false;
+    if (document.activeElement === ui['finale-return']) ui['finale-title'].focus({ preventScroll: true });
+  });
+}
+
+function leaveFinale(restart) {
+  if (!scene || leavingFinale) return;
+  leavingFinale = true;
+  ui['finale-replay'].disabled = ui['finale-return'].disabled = true;
+  ui['finale-message'].hidden = true;
+  scene.leaveFinale(() => {
+    leavingFinale = false;
+    ui['finale-replay'].disabled = ui['finale-return'].disabled = false;
+    if (restart) {
+      openFinale();
+      return;
+    }
+    ui.finale.hidden = true;
+    document.body.classList.remove('constellation-active');
+    ui.dedication.hidden = false;
+    ui.controls.hidden = false;
+    scene.onReveal();
+    ui['finale-start'].focus({ preventScroll: true });
+  });
+}
+
 configureMusic();
 listen(ui.start, 'click', () => {
   started = true;
@@ -171,6 +216,9 @@ listen(ui.start, 'click', () => {
   replay();
 }, { once: true });
 listen(ui.replay, 'click', replay);
+listen(ui['finale-start'], 'click', openFinale);
+listen(ui['finale-replay'], 'click', () => leaveFinale(true));
+listen(ui['finale-return'], 'click', () => leaveFinale(false));
 listen(ui.skip, 'click', () => sequence.complete());
 listen(ui.heart, 'click', () => scene?.releaseHearts());
 listen(ui['reset-camera'], 'click', () => scene?.resetCamera());
